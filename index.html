@@ -1,1 +1,466 @@
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Cosy Kitchen — Cooking RPG (Single File)</title>
+<style>
+:root{
+  --bg:#0e111a;--panel:#151a26;--panel2:#1c2233;--ink:#eef1ff;--muted:#a7b0cc;
+  --accent1:#ffb86b;--accent2:#ff7aa8;--good:#78e08f;--warn:#ffd166;--bad:#ff6b6b;
+  --xp:#8be9fd;--coin:#ffd166;--myth:#c77dff;--legend:#ff9a62;--epic:#ff77d6;
+  --rare:#5be7ff;--uncommon:#8be08b;--common:#e5e9ff;--shadow:0 18px 50px rgba(0,0,0,.45);
+  --r:20px;
+}
+.theme-sunrise{--bg:#fff7ef;--panel:#ffffff;--panel2:#faf4ff;--ink:#171a22;--muted:#5b5f74;--accent1:#ffcf6b;--accent2:#ff89c2;}
+.theme-wasabi{--bg:#0d1914;--panel:#0f231a;--panel2:#123022;--ink:#eafff7;--muted:#8bbfa9;--accent1:#66e08c;--accent2:#44d6b6;}
+.theme-ocean{--bg:#0b1224;--panel:#0e1b34;--panel2:#0e2549;--ink:#eaf4ff;--muted:#9cb8ff;--accent1:#86a8ff;--accent2:#58f3ff;}
+.theme-ember{--bg:#150705;--panel:#220e0c;--panel2:#2e1613;--ink:#ffeae4;--muted:#f5b4a3;--accent1:#ff7c56;--accent2:#ffb26b;}
+.theme-mint{--bg:#041914;--panel:#052620;--panel2:#083029;--ink:#e4fff7;--muted:#8ad7c4;--accent1:#58f6b3;--accent2:#7bf3e6;}
+.theme-aurora{--bg:#050914;--panel:#111932;--panel2:#151f3f;--ink:#eff7ff;--muted:#99b3ff;--accent1:#8d9eff;--accent2:#d884ff;}
+body{margin:0;height:100%;font:500 16px/1.45 "Inter",system-ui,sans-serif;color:var(--ink);
+  background:radial-gradient(circle at 15% 15%,rgba(255,255,255,.08),transparent 55%),
+             radial-gradient(circle at 85% 20%,rgba(255,255,255,.07),transparent 50%),
+             radial-gradient(circle at 30% 80%,rgba(255,255,255,.06),transparent 60%),var(--bg);
+  overflow:hidden;position:relative;
+}
+body::before,body::after{content:"";position:absolute;inset:-20%;pointer-events:none;opacity:.5;
+  background:radial-gradient(circle at 30% 30%,rgba(255,255,255,.08),transparent 60%);
+  mix-blend-mode:screen;animation:float 28s infinite linear;
+}
+body::after{animation-direction:reverse;opacity:.35;filter:blur(6px);}
+@keyframes float{0%{transform:translate3d(0,0,0) scale(1);}50%{transform:translate3d(3%,-2%,0) scale(1.05);}100%{transform:translate3d(0,0,0) scale(1);}}
+*{box-sizing:border-box}
+.app{display:grid;grid-template-rows:auto 1fr;height:100vh;position:relative;z-index:1}
+header{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:var(--panel);
+  box-shadow:var(--shadow);z-index:3;gap:16px}
+.brand{display:flex;gap:14px;align-items:center}
+.logo{width:52px;height:52px;border-radius:18px;background:conic-gradient(from 0deg,var(--accent1),var(--accent2),#9ae6ff,#caa6ff,var(--accent1));
+  box-shadow:inset 0 10px 24px rgba(0,0,0,.35);animation:spin 18s linear infinite}
+@keyframes spin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}
+.title{font-weight:900;font-size:22px;letter-spacing:.6px}
+.muted{color:var(--muted)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:var(--panel2);
+  box-shadow:var(--shadow);font-weight:700;transition:.3s}
+.pill b{font-weight:900}
+.btn{border:0;border-radius:14px;padding:10px 16px;background:linear-gradient(135deg,var(--accent1),var(--accent2));
+  color:#141621;cursor:pointer;font-weight:900;box-shadow:var(--shadow);transition:transform .18s,box-shadow .18s}
+.btn:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(0,0,0,.4)}
+.btn.ghost{background:transparent;color:var(--ink);outline:1px solid rgba(255,255,255,.18)}
+.btn.small{padding:6px 11px;border-radius:12px;font-size:13px}
+main{display:grid;grid-template-columns:330px 1fr;gap:16px;padding:16px;height:calc(100vh - 80px)}
+aside{background:var(--panel);border-radius:var(--r);padding:14px;overflow:auto;box-shadow:var(--shadow);
+  display:grid;gap:14px;grid-auto-rows:min-content}
+.card{background:var(--panel2);border-radius:18px;padding:14px;position:relative;overflow:hidden;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.04);transition:.4s}
+.card::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.08),transparent);
+  opacity:0;transition:.4s}
+.card:hover::before{opacity:1}
+.tabs{display:flex;gap:10px;padding:10px;background:var(--panel2);position:sticky;top:0;z-index:2;box-shadow:var(--shadow)}
+.tab{padding:10px 14px;border-radius:12px;color:var(--muted);font-weight:800;background:transparent;cursor:pointer;transition:.2s}
+.tab.active{background:linear-gradient(135deg,var(--accent1),var(--accent2));color:#141621}
+.view{background:var(--panel);border-radius:var(--r);display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;box-shadow:var(--shadow)}
+.panel{position:relative;overflow:auto}
+.section{padding:18px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.badge{font-size:12px;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.08);display:inline-flex;gap:6px;align-items:center}
+.price{color:var(--coin);font-weight:900}
+.xpbar{position:relative;height:14px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.xpbar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--xp),#e3f7ff)}
+.cookstage{display:grid;grid-template-columns:1.05fr .95fr;gap:16px;align-items:stretch}
+.kitchen{position:relative;border-radius:18px;background:radial-gradient(140% 110% at 50% 0%,rgba(255,255,255,.06),transparent),var(--panel2);
+  box-shadow:inset 0 12px 34px rgba(0,0,0,.45);padding:14px;overflow:hidden;min-height:340px}
+.kitchen::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 20%,rgba(255,255,255,.12),transparent 55%);
+  opacity:.2;pointer-events:none}
+.pot{position:absolute;left:50%;bottom:70px;transform:translateX(-50%);width:220px;height:132px;border-radius:28px;
+  background:linear-gradient(180deg,#4d5672,#1b2238);box-shadow:inset 0 14px 26px rgba(0,0,0,.45)}
+.steam{position:absolute;left:50%;bottom:178px;transform:translateX(-50%);width:160px;height:140px;filter:blur(12px);
+  opacity:0;pointer-events:none;background:radial-gradient(circle at 50% 80%,rgba(255,255,255,.5),transparent 65%);
+  transition:.3s}
+.heat{position:absolute;left:12px;right:12px;bottom:16px;height:18px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden}
+.heat>i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffa26b,#ff7aa8)}
+.board{position:absolute;left:14px;top:14px;background:rgba(0,0,0,.28);padding:10px 12px;border-radius:14px;backdrop-filter:blur(6px)}
+.board b{display:block;font-weight:900;font-size:18px}
+.chipline{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.chip{padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.1);font-size:12px;display:flex;gap:4px;align-items:center}
+.chip[data-rarity]{border:1px solid transparent}
+.chip[data-rarity="common"]{border-color:var(--common)}
+.chip[data-rarity="uncommon"]{border-color:var(--uncommon)}
+.chip[data-rarity="rare"]{border-color:var(--rare)}
+.chip[data-rarity="epic"]{border-color:var(--epic)}
+.chip[data-rarity="legend"]{border-color:var(--legend)}
+.chip[data-rarity="myth"]{border-color:var(--myth)}
+.minigame{border-radius:18px;background:linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.02));position:relative;overflow:hidden;
+  min-height:340px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px}
+.mg-r{font-weight:800;font-size:18px}
+.dial{width:80%;height:24px;background:rgba(255,255,255,.12);border-radius:999px;position:relative;overflow:hidden}
+.target{position:absolute;height:100%;border-radius:999px;background:rgba(255,255,255,.24);transition:.2s}
+.needle{position:absolute;height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent1),var(--accent2));box-shadow:0 0 22px rgba(255,180,100,.45) inset;top:0;width:12%}
+.mg-tip{color:var(--muted);text-align:center;padding:0 18px;font-size:14px}
+.badge-rarity{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.06);text-transform:uppercase;letter-spacing:.6px;font-weight:800}
+.q-item{display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;background:rgba(255,255,255,.05);position:relative;overflow:hidden}
+.q-item::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,.08),transparent);opacity:0;transition:.4s}
+.q-item:hover::after{opacity:1}
+.q-bar{flex:1;height:10px;background:rgba(255,255,255,.12);border-radius:999px;overflow:hidden}
+.q-bar>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent1),var(--accent2))}
+.toast{position:fixed;right:18px;bottom:18px;background:var(--panel2);border-radius:16px;padding:12px 16px;box-shadow:var(--shadow);
+  opacity:0;transform:translateY(10px);transition:.28s;z-index:99}
+.toast.show{opacity:1;transform:translateY(0)}
+.market-card{border-radius:18px;padding:14px;background:rgba(255,255,255,.04);display:grid;gap:8px;position:relative;overflow:hidden}
+.market-card[data-rarity]{border:1px solid rgba(255,255,255,.08)}
+.market-card[data-rarity="common"]{border-color:var(--common)}
+.market-card[data-rarity="uncommon"]{border-color:var(--uncommon)}
+.market-card[data-rarity="rare"]{border-color:var(--rare)}
+.market-card[data-rarity="epic"]{border-color:var(--epic)}
+.market-card[data-rarity="legend"]{border-color:var(--legend)}
+.market-card[data-rarity="myth"]{border-color:var(--myth)}
+.market-card::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.1),transparent);opacity:0;transition:.3s}
+.market-card:hover::before{opacity:.9}
+.inventory-card{padding:12px;border-radius:16px;background:rgba(255,255,255,.05);display:flex;flex-direction:column;gap:6px;border:1px solid rgba(255,255,255,.08)}
+.inventory-card[data-rarity]{border-color:var(--common)}
+.inventory-card[data-rarity="uncommon"]{border-color:var(--uncommon)}
+.inventory-card[data-rarity="rare"]{border-color:var(--rare)}
+.inventory-card[data-rarity="epic"]{border-color:var(--epic)}
+.inventory-card[data-rarity="legend"]{border-color:var(--legend)}
+.inventory-card[data-rarity="myth"]{border-color:var(--myth)}
+.quickbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.quickbar button{flex:1 1 160px}
+.status-banner{padding:10px 14px;border-radius:14px;background:rgba(255,255,255,.05);display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:10px}
+.craft-timer{height:10px;border-radius:999px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:10px}
+.craft-timer>i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent1),var(--accent2))}
+.scroll-fade{mask-image:linear-gradient(to bottom,transparent 0%,black 8%,black 92%,transparent 100%)}
+*::-webkit-scrollbar{width:10px;height:10px}
+*::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:999px}
+@media(max-width:1280px){main{grid-template-columns:1fr;height:auto;grid-template-rows:auto auto}aside{order:2;height:320px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div>
+        <div class="title">Cosy Kitchen</div>
+        <div class="muted" style="font-size:12px">Cook • Collect • Quests • Rebirth</div>
+      </div>
+    </div>
+    <div class="row" id="hudRow">
+      <div class="pill">💰 <b id="coins">0</b></div>
+      <div class="pill">⭐ <b id="level">Lv 1</b>
+        <div class="xpbar" style="width:160px;margin-left:8px"><i id="xpfill"></i></div>
+        <span class="muted" id="xptext" style="margin-left:6px;font-size:12px">0/50</span>
+      </div>
+      <div class="pill">📈 Mult <b id="mult">x1.0</b></div>
+      <button class="btn small ghost" id="resetBtn" title="Hard reset">Reset</button>
+    </div>
+  </header>
+  <main>
+    <aside>
+      <div class="card" id="profileCard">
+        <div class="title">Chef Profile</div>
+        <div class="muted" style="margin-top:4px">Welcome back, <b id="chefName">Setrox</b>! Progress autosaves instantly.</div>
+        <div class="grid" style="margin-top:12px;gap:8px">
+          <div class="pill" style="justify-content:space-between"><span class="muted">Playtime</span><b id="profilePlay">0m</b></div>
+          <div class="pill" style="justify-content:space-between"><span class="muted">Perfects</span><b id="profilePerfects">0</b></div>
+          <div class="pill" style="justify-content:space-between"><span class="muted">Burnt</span><b id="profileBurnt">0</b></div>
+          <div class="pill" style="justify-content:space-between"><span class="muted">Theme</span><b id="profileTheme">Nightfall</b></div>
+        </div>
+      </div>
+      <div class="card" id="inventoryPreview">
+        <div class="title">Inventory</div>
+        <div class="muted">Tap any recipe to equip it for the quick bar.</div>
+        <div class="chipline" id="inventoryChips" style="margin-top:8px"></div>
+        <button class="btn small" style="margin-top:12px" data-view="inventory">Open inventory</button>
+      </div>
+      <div class="card" id="nextQuestCard">
+        <div class="title">Next Quest</div>
+        <div class="muted" id="nextQuest">—</div>
+      </div>
+      <div class="card" id="settingsCard">
+        <div class="title">Atmosphere</div>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:6px"><input id="audioToggle" type="checkbox" checked> Sound</label>
+        <label style="display:flex;align-items:center;gap:8px;margin-top:6px"><input id="fxToggle" type="checkbox" checked> Juicy FX</label>
+        <div class="muted" style="margin-top:12px;font-size:12px">Background flourishes may impact low-power devices.</div>
+      </div>
+    </aside>
+    <section class="view">
+      <div class="tabs">
+        <button class="tab active" data-view="cook">Cook</button>
+        <button class="tab" data-view="recipes">Recipes</button>
+        <button class="tab" data-view="market">Market</button>
+        <button class="tab" data-view="inventory">Inventory</button>
+        <button class="tab" data-view="quests">Quests</button>
+        <button class="tab" data-view="upgrades">Upgrades</button>
+        <button class="tab" data-view="themes">Themes</button>
+        <button class="tab" data-view="stats">Stats</button>
+      </div>
+      <div class="panel" id="p-cook">
+        <div class="section">
+          <div class="status-banner" id="craftStatus" hidden>
+            <span id="craftText">Crafting…</span>
+            <div class="craft-timer" style="flex:1"><i id="craftFill"></i></div>
+          </div>
+          <div class="cookstage">
+            <div class="kitchen">
+              <div class="board">
+                <b id="cookName">No recipe</b>
+                <small class="muted" id="cookInfo">Select a recipe with enough ingredients.</small>
+                <div class="chipline" id="ingredientChips"></div>
+              </div>
+              <div class="pot"></div>
+              <div class="steam" id="steam"></div>
+              <div class="heat"><i id="progress"></i></div>
+              <div style="position:absolute;left:14px;right:14px;bottom:16px;display:flex;gap:10px;justify-content:space-between">
+                <button class="btn" id="startBtn">Start</button>
+                <button class="btn ghost" id="cancelBtn">Cancel</button>
+              </div>
+            </div>
+            <div class="minigame" id="minigame">
+              <div class="mg-r" id="roundText">Round 0/0</div>
+              <div class="dial">
+                <div class="target" id="mgTarget"></div>
+                <div class="needle" id="mgNeedle"></div>
+              </div>
+              <div class="mg-tip" id="mgTip">Press <b>Space</b> or click the dial to lock the needle inside the glowing target. Misses add burn.</div>
+              <div class="badge" id="gradePreview">—</div>
+            </div>
+          </div>
+          <div class="quickbar" id="quickBar"></div>
+        </div>
+      </div>
+      <div class="panel" id="p-recipes" hidden>
+        <div class="section">
+          <div class="title">Recipes</div>
+          <div class="muted">Discover signature dishes. Crafting time is shown beside rewards.</div>
+          <div class="grid g3" id="recipeGrid"></div>
+        </div>
+      </div>
+      <div class="panel" id="p-market" hidden>
+        <div class="section">
+          <div class="title">Everfresh Market</div>
+          <div class="muted">Live stock refreshes every minute. Common goods never run dry, rare shipments sparkle by colour.</div>
+          <div class="pill" style="margin:12px 0 18px;justify-content:space-between"><span>Next delivery</span><span id="marketTimer">60s</span></div>
+          <div class="grid g3" id="marketGrid"></div>
+          <div class="card" style="margin-top:16px">
+            <div><b>Pantry Overview</b></div>
+            <div id="pantryList" class="chipline" style="margin-top:6px"></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="p-inventory" hidden>
+        <div class="section grid g2">
+          <div class="card">
+            <div class="title">Ingredients</div>
+            <div class="muted">Quantities update instantly after purchases or cooking.</div>
+            <div id="inventoryList" class="grid" style="margin-top:12px;gap:12px"></div>
+          </div>
+          <div class="card">
+            <div class="title">Recipes</div>
+            <div class="muted">Equip favourite dishes for a quick slot. Colours reflect rarity.</div>
+            <div id="inventoryRecipes" class="grid" style="margin-top:12px;gap:12px"></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="p-quests" hidden>
+        <div class="section grid g2">
+          <div class="card">
+            <div class="title">Quests</div>
+            <div id="questList"></div>
+          </div>
+          <div class="card">
+            <div class="title">Achievements</div>
+            <div id="achList"></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="p-upgrades" hidden>
+        <div class="section">
+          <div class="title">Upgrades & Rebirth</div>
+          <div class="grid g3" id="upgradeGrid"></div>
+          <div class="card" style="margin-top:14px">
+            <div><b>Rebirth</b> — Available at <b>Lv 25</b>. Resets but grants <b>+20%</b> permanent multiplier.</div>
+            <button class="btn" id="rebirthBtn" style="margin-top:10px">Rebirth</button>
+          </div>
+        </div>
+      </div>
+      <div class="panel" id="p-themes" hidden>
+        <div class="section">
+          <div class="title">Themes</div>
+          <div class="muted">Equip ambient palettes with bonuses.</div>
+          <div class="grid g3" id="themeGrid"></div>
+        </div>
+      </div>
+      <div class="panel" id="p-stats" hidden>
+        <div class="section grid g2">
+          <div class="card"><div class="muted">Total Cooks</div><div class="title" id="stCooks">0</div></div>
+          <div class="card"><div class="muted">Perfects</div><div class="title" id="stPerfects">0</div></div>
+          <div class="card"><div class="muted">Burnt</div><div class="title" id="stBurnt">0</div></div>
+          <div class="card"><div class="muted">Playtime</div><div class="title" id="stPlay">0m</div></div>
+        </div>
+      </div>
+      <div class="section muted" style="border-top:1px solid rgba(255,255,255,.06)">Single‑file • Crafted with care • Made by Setrox</div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+'use strict';
+const KEY='cosy_kitchen_v3';
+const $=sel=>document.querySelector(sel);
+const $$=sel=>Array.from(document.querySelectorAll(sel));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rng=(a,b)=>a+Math.random()*(b-a);
+let saveTimeout=null;
+const RARITIES={common:{name:'Common',color:'var(--common)'},uncommon:{name:'Uncommon',color:'var(--uncommon)'},rare:{name:'Rare',color:'var(--rare)'},epic:{name:'Epic',color:'var(--epic)'},legend:{name:'Legendary',color:'var(--legend)'},myth:{name:'Mythical',color:'var(--myth)'}};
+const THEMES=[
+  {id:'default',name:'Nightfall',class:'',price:0,bonus:{c:0,x:0}},
+  {id:'sunrise',name:'Sunrise',class:'theme-sunrise',price:600,bonus:{c:.02,x:.02}},
+  {id:'wasabi',name:'Wasabi',class:'theme-wasabi',price:900,bonus:{c:.03,x:0}},
+  {id:'ocean',name:'Neon Ocean',class:'theme-ocean',price:1200,bonus:{c:0,x:.05}},
+  {id:'ember',name:'Emberlight',class:'theme-ember',price:1600,bonus:{c:.06,x:.02}},
+  {id:'mint',name:'Moonlit Mint',class:'theme-mint',price:2000,bonus:{c:.04,x:.06}},
+  {id:'aurora',name:'Aurora Dream',class:'theme-aurora',price:2600,bonus:{c:.08,x:.08}},
+];
+const INGREDIENTS=[
+  {id:'flour',name:'Flour',icon:'🌾',rarity:'common',price:24},
+  {id:'egg',name:'Egg',icon:'🥚',rarity:'common',price:24},
+  {id:'milk',name:'Milk',icon:'🥛',rarity:'common',price:24},
+  {id:'sugar',name:'Sugar',icon:'🧂',rarity:'common',price:24},
+  {id:'butter',name:'Butter',icon:'🧈',rarity:'uncommon',price:40},
+  {id:'rice',name:'Rice',icon:'🍚',rarity:'uncommon',price:40},
+  {id:'broth',name:'Bone Broth',icon:'🍲',rarity:'rare',price:68},
+  {id:'fish',name:'Salmon',icon:'🐟',rarity:'rare',price:72},
+  {id:'beef',name:'Prime Beef',icon:'🥩',rarity:'epic',price:110},
+  {id:'cocoa',name:'Cocoa',icon:'🍫',rarity:'epic',price:116},
+  {id:'spice',name:'Spice Blend',icon:'🌶️',rarity:'legend',price:160},
+  {id:'truffle',name:'Black Truffle',icon:'🍄',rarity:'legend',price:220},
+  {id:'lobster',name:'Lobster',icon:'🦞',rarity:'myth',price:320},
+  {id:'dragonfruit',name:'Dragonfruit',icon:'🐉',rarity:'myth',price:340}
+];
+const RECIPES=[
+  {id:'toast',name:'Buttery Toast',lvl:1,rounds:1,craft:3000,reward:{c:18,x:14},rarity:'common',need:{flour:1,butter:1}},
+  {id:'pancake',name:'Pancake Stack',lvl:2,rounds:2,craft:4200,reward:{c:32,x:24},rarity:'common',need:{flour:2,egg:1,milk:1}},
+  {id:'omelette',name:'Cheese Omelette',lvl:3,rounds:2,craft:5200,reward:{c:44,x:32},rarity:'uncommon',need:{egg:2,butter:1,milk:1}},
+  {id:'ramen',name:'Homey Ramen',lvl:5,rounds:3,craft:6200,reward:{c:66,x:48},rarity:'uncommon',need:{broth:1,spice:1,rice:1}},
+  {id:'sushi',name:'Salmon Sushi',lvl:8,rounds:3,craft:7200,reward:{c:88,x:68},rarity:'rare',need:{rice:1,fish:1,butter:1}},
+  {id:'risotto',name:'Truffle Risotto',lvl:12,rounds:4,craft:9200,reward:{c:138,x:92},rarity:'rare',need:{rice:2,truffle:1,butter:1}},
+  {id:'souffle',name:'Choc Soufflé',lvl:16,rounds:4,craft:11000,reward:{c:168,x:120},rarity:'epic',need:{egg:2,cocoa:1,butter:1,sugar:1}},
+  {id:'pho',name:'Pho Broth',lvl:20,rounds:4,craft:15000,reward:{c:210,x:160},rarity:'epic',need:{broth:2,spice:1,beef:1}},
+  {id:'surf',name:'Lobster Surf',lvl:24,rounds:5,craft:18000,reward:{c:260,x:210},rarity:'legend',need:{lobster:1,butter:1,spice:1}},
+  {id:'sky',name:'Dragonfruit Parfait',lvl:28,rounds:5,craft:21000,reward:{c:320,x:260},rarity:'myth',need:{dragonfruit:1,cocoa:1,milk:1,sugar:1}},
+];
+const UPGRADES=[
+  {id:'pan',name:'Pan',desc:'+5% cooking speed/level',base:80,max:20},
+  {id:'spatula',name:'Spatula',desc:'+4% target width/level',base:90,max:20},
+  {id:'timer',name:'Timer',desc:'-12% burn per miss/level',base:120,max:10},
+  {id:'auto',name:'Auto-Chef',desc:'Auto one dish / 12s → -8% per level',base:180,max:10},
+  {id:'fridge',name:'Smart Fridge',desc:'+1 common stock slot / level',base:160,max:8},
+];
+const STATE={
+  coins:0,xp:0,level:1,rebirths:0,ownedThemes:['default'],theme:'default',
+  pantry:Object.fromEntries(INGREDIENTS.map(i=>[i.id,2])),
+  upgrades:{},stats:{cooks:0,perfects:0,burnt:0,start:Date.now()},
+  quests:[],achs:[],selected:null,auto:false,autoTick:0,market:{items:[],refreshAt:0},
+  equipped:['toast','pancake','omelette']
+};
+const COOK={state:'IDLE',recipe:null,start:0,total:0,rounds:0,done:0,burn:0,lock:false,needle:0,dir:1,speed:.012,craftEnd:0,craftRecipe:null};
+let audioCtx=null;let audioOn=true;
+function ensureAudio(){if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch{}}}
+const SFX={play(type='ping',vol=.18){if(!audioOn)return;ensureAudio();if(!audioCtx)return;const t=audioCtx.currentTime;const o=audioCtx.createOscillator();const g=audioCtx.createGain();g.gain.value=vol;o.connect(g);g.connect(audioCtx.destination);if(type==='ping'){o.type='triangle';o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(300,t+.18);}if(type==='good'){o.type='sine';o.frequency.setValueAtTime(660,t);o.frequency.exponentialRampToValueAtTime(1200,t+.2);}if(type==='bad'){o.type='sawtooth';o.frequency.setValueAtTime(200,t);o.frequency.linearRampToValueAtTime(90,t+.22);}if(type==='coin'){o.type='square';o.frequency.setValueAtTime(1200,t);o.frequency.exponentialRampToValueAtTime(700,t+.12);}if(type==='rare'){o.type='triangle';o.frequency.setValueAtTime(600,t);o.frequency.exponentialRampToValueAtTime(1600,t+.5);}o.start();o.stop(t+.3);},enable(v){audioOn=v;}}
+function xpNeed(l){return 60+(l-1)*70}
+function levelFromXP(x){let l=1,need=xpNeed(1),r=x;while(r>=need&&l<999){r-=need;l++;need=xpNeed(l);}return{l,into:r,need}}
+function mult(){return 1+STATE.rebirths*0.2}
+function queueSave(){clearTimeout(saveTimeout);saveTimeout=setTimeout(()=>{localStorage.setItem(KEY,JSON.stringify(STATE));},600);}
+function immediateSave(){clearTimeout(saveTimeout);localStorage.setItem(KEY,JSON.stringify(STATE));}
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1500);}
+function hud(){const lv=levelFromXP(STATE.xp);STATE.level=lv.l;$('#coins').textContent=Math.floor(STATE.coins).toLocaleString();$('#level').textContent='Lv '+lv.l;$('#xptext').textContent=`${lv.into}/${lv.need}`;$('#xpfill').style.width=(lv.into/lv.need*100)+'%';$('#mult').textContent='x'+mult().toFixed(1);
+  $('#profilePlay').textContent=((Date.now()-STATE.stats.start)/60000|0)+'m';$('#profilePerfects').textContent=STATE.stats.perfects;$('#profileBurnt').textContent=STATE.stats.burnt;$('#profileTheme').textContent=THEMES.find(t=>t.id===STATE.theme)?.name||'Nightfall';
+  $('#stCooks').textContent=STATE.stats.cooks;$('#stPerfects').textContent=STATE.stats.perfects;$('#stBurnt').textContent=STATE.stats.burnt;$('#stPlay').textContent=((Date.now()-STATE.stats.start)/60000|0)+'m';
+  let nq=(STATE.quests[0]||STATE.achs[0]);$('#nextQuest').textContent=nq?`${nq.name} — Reward ${nq.rew.c}c/${nq.rew.x}xp (${Math.min(100,Math.floor(100*(nq.has/nq.need)))}%)`:'All tasks cleared!';
+  buildQuickBar();
+}
+function applyTheme(){document.body.className='';const t=THEMES.find(x=>x.id===STATE.theme);if(t&&t.class)document.body.classList.add(t.class);}
+function buildQuickBar(){const bar=$('#quickBar');bar.innerHTML='';STATE.equipped.forEach(id=>{const r=RECIPES.find(x=>x.id===id);if(!r)return;const locked=STATE.level<r.lvl;const ok=hasIngredients(r);const btn=document.createElement('button');btn.className='btn'+(locked||!ok?' ghost':'');btn.textContent=locked?`🔒 ${r.name}`:`${r.name}`;btn.disabled=locked||!ok;btn.onclick=()=>selectRecipe(r.id);bar.appendChild(btn);});if(!STATE.equipped.length){bar.textContent='Equip recipes in your inventory to pin them here.';}}
+function buildRecipes(){const g=$('#recipeGrid');g.innerHTML='';RECIPES.forEach(r=>{const card=document.createElement('div');card.className='card';card.dataset.rarity=r.rarity;const locked=STATE.level<r.lvl;const ok=hasIngredients(r);card.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><b>${r.name}</b><span class="badge">Lv ${r.lvl}</span></div>
+    <div class="muted" style="font-size:14px">${r.rounds} heat rounds • ${(r.craft/1000).toFixed(1)}s craft • Reward ${Math.round(r.reward.c*mult())}c / ${Math.round(r.reward.x*mult())}xp</div>
+    <div class="chipline">${Object.entries(r.need).map(([k,v])=>{const info=INGREDIENTS.find(i=>i.id===k);return `<span class="chip" data-rarity="${info?.rarity||'common'}">${info?.icon||''} ${info?.name||k} ×${v} <small>(${STATE.pantry[k]||0})</small></span>`;}).join('')}</div>
+    <div style="margin-top:8px;display:flex;gap:8px"><button class="btn small" ${locked?'disabled':''} data-id="${r.id}">${locked?'Locked':(ok?'Cook':'Need ingredients')}</button><button class="btn small ghost" data-equip="${r.id}">${STATE.equipped.includes(r.id)?'Equipped':'Equip'}</button></div>`;
+    g.appendChild(card);card.querySelector('[data-id]')?.addEventListener('click',()=>{selectRecipe(r.id);switchView('cook');});card.querySelector('[data-equip]')?.addEventListener('click',()=>toggleEquip(r.id));});}
+function toggleEquip(id){const idx=STATE.equipped.indexOf(id);if(idx>-1){STATE.equipped.splice(idx,1);}else{if(STATE.equipped.length>=6)STATE.equipped.shift();STATE.equipped.push(id);}buildRecipes();buildInventory();buildQuickBar();queueSave();}
+function buildMarket(){const g=$('#marketGrid');g.innerHTML='';ensureMarketStock();STATE.market.items.forEach(item=>{const info=INGREDIENTS.find(i=>i.id===item.id);const div=document.createElement('div');div.className='market-card';div.dataset.rarity=info?.rarity||'common';div.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:800">${info?.icon||''} ${info?.name||item.id}</span><span class="badge-rarity" style="color:${RARITIES[info?.rarity||'common'].color}">${RARITIES[info?.rarity||'common'].name}</span></div>
+    <div class="muted" style="font-size:14px">Stock: ${item.stock===Infinity?'∞':item.stock}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center"><span class="price">${item.price}c</span><button class="btn small" data-buy="${item.id}">Buy</button></div>`;g.appendChild(div);div.querySelector('button').onclick=()=>buyIngredient(item);});updatePantry();}
+function ensureMarketStock(){const now=Date.now();if(now<STATE.market.refreshAt && STATE.market.items.length)return;const items=[];const commons=INGREDIENTS.filter(i=>i.rarity==='common');commons.forEach(i=>items.push({id:i.id,stock:Infinity,price:scaledPrice(i),rarity:i.rarity}));const pool=INGREDIENTS.filter(i=>i.rarity!=='common');const picks=3+Math.min(4,STATE.level/10|0)+(STATE.upgrades.fridge||0);for(let i=0;i<picks;i++){const choice=weightedPick(pool);const stock=choice.rarity==='myth'?1:choice.rarity==='legend'?2:choice.rarity==='epic'?3:4;items.push({id:choice.id,stock,price:scaledPrice(choice),rarity:choice.rarity});}
+STATE.market.items=items;STATE.market.refreshAt=now+60000;queueSave();}
+function scaledPrice(info){const levelFactor=1+STATE.level*0.04;return Math.round(info.price*levelFactor*(1+STATE.rebirths*0.1));}
+function weightedPick(list){const weights=list.map(i=>({myth:1,legend:2,epic:3,rare:5,uncommon:7}[i.rarity]||4));const total=weights.reduce((a,b)=>a+b,0);let roll=Math.random()*total;for(let idx=0;idx<list.length;idx++){roll-=weights[idx];if(roll<=0)return list[idx];}
+return list[list.length-1];}
+function updateMarketTimer(){const now=Date.now();const remain=Math.max(0,STATE.market.refreshAt-now);$('#marketTimer').textContent=(remain/1000).toFixed(0)+'s';if(remain<=0){ensureMarketStock();buildMarket();}}
+function buyIngredient(item){if(STATE.coins<item.price){toast('Not enough coins');return;}if(item.stock<=0){toast('Sold out');return;}STATE.coins-=item.price;STATE.pantry[item.id]=(STATE.pantry[item.id]||0)+1;if(item.stock!==Infinity)item.stock--;SFX.play('coin');gainQuest('buy',1);updatePantry();buildMarket();buildInventory();hud();queueSave();}
+function updatePantry(){const wrap=$('#pantryList');wrap.innerHTML='';INGREDIENTS.forEach(i=>{const n=STATE.pantry[i.id]||0;if(n>0){const span=document.createElement('span');span.className='chip';span.dataset.rarity=i.rarity;span.textContent=`${i.icon} ${i.name} ×${n}`;wrap.appendChild(span);}});
+  const chips=$('#inventoryChips');chips.innerHTML='';INGREDIENTS.forEach(i=>{const n=STATE.pantry[i.id]||0;if(n>0){const span=document.createElement('span');span.className='chip';span.dataset.rarity=i.rarity;span.textContent=`${i.icon} ${n}`;chips.appendChild(span);}});
+}
+function buildInventory(){const list=$('#inventoryList');list.innerHTML='';INGREDIENTS.slice().sort((a,b)=>rarityRank(b.rarity)-rarityRank(a.rarity)||a.name.localeCompare(b.name)).forEach(i=>{const card=document.createElement('div');card.className='inventory-card';card.dataset.rarity=i.rarity;card.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700">${i.icon} ${i.name}</span><span class="badge-rarity" style="color:${RARITIES[i.rarity].color}">${RARITIES[i.rarity].name}</span></div><div class="muted">Owned: <b>${STATE.pantry[i.id]||0}</b></div>`;list.appendChild(card);});
+  const recipes=$('#inventoryRecipes');recipes.innerHTML='';RECIPES.forEach(r=>{const card=document.createElement('div');card.className='inventory-card';card.dataset.rarity=r.rarity;card.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700">${r.name}</span><span class="badge-rarity" style="color:${RARITIES[r.rarity].color}">${RARITIES[r.rarity].name}</span></div><div class="muted">Craft ${(r.craft/1000).toFixed(1)}s • Reward ${Math.round(r.reward.c*mult())}c / ${Math.round(r.reward.x*mult())}xp</div><button class="btn small" data-equip="${r.id}">${STATE.equipped.includes(r.id)?'Equipped':'Equip'}</button>`;recipes.appendChild(card);card.querySelector('button').onclick=()=>toggleEquip(r.id);});
+}
+function rarityRank(r){return{common:1,uncommon:2,rare:3,epic:4,legend:5,myth:6}[r]||0;}
+function ensureQuests(){if(STATE.quests?.length)return;STATE.quests=[
+  {id:'q10',name:'Cook 10 dishes',type:'cook',need:10,has:0,rew:{c:90,x:80}},
+  {id:'qP5',name:'Get 5 Perfects',type:'perfect',need:5,has:0,rew:{c:140,x:140}},
+  {id:'qI20',name:'Buy 20 ingredients',type:'buy',need:20,has:0,rew:{c:160,x:160}},
+  {id:'qL15',name:'Reach Level 15',type:'level',need:15,has:0,rew:{c:200,x:220}}
+];STATE.achs=[{id:'a1',name:'First Cook',type:'cook',need:1,has:0,rew:{c:30,x:20}},{id:'a2',name:'Minted Chef',type:'coins',need:2000,has:0,rew:{c:0,x:160}}];}
+function renderQuests(){const make=(q,ach=false)=>{const row=document.createElement('div');row.className='q-item';const pct=Math.min(1,q.has/q.need);row.innerHTML=`<div style="flex:1"><div style="font-weight:800">${q.name}</div><div class="muted" style="font-size:13px">Reward ${q.rew.c}c / ${q.rew.x}xp</div><div class="q-bar"><i style="width:${pct*100}%"></i></div><div class="muted" style="font-size:12px">${q.has}/${q.need}</div></div><button class="btn small" ${pct<1?'disabled':''}>${pct<1?'In progress':'Claim'}</button>`;row.querySelector('button').onclick=()=>{STATE.coins+=q.rew.c;STATE.xp+=q.rew.x;toast(`+${q.rew.c}c +${q.rew.x}xp`);SFX.play('coin');(ach?STATE.achs:STATE.quests).splice((ach?STATE.achs:STATE.quests).indexOf(q),1);gainQuest('coins',STATE.coins);gainQuest('level',STATE.level);};return row;};const qL=$('#questList');qL.innerHTML='';STATE.quests.forEach(q=>qL.appendChild(make(q,false)));const aL=$('#achList');aL.innerHTML='';STATE.achs.forEach(q=>aL.appendChild(make(q,true)));hud();}
+function hasIngredients(r){return Object.entries(r.need).every(([k,v])=>(STATE.pantry[k]||0)>=v);}
+function consumeIngredients(r){Object.entries(r.need).forEach(([k,v])=>STATE.pantry[k]=(STATE.pantry[k]||0)-v);updatePantry();buildInventory();buildQuickBar();}
+function selectRecipe(id){const r=RECIPES.find(x=>x.id===id);STATE.selected=id;$('#cookName').textContent=r.name;$('#cookInfo').textContent=`${r.rounds} rounds • ${(r.craft/1000).toFixed(1)}s craft • Reward ${Math.round(r.reward.c*mult())}c / ${Math.round(r.reward.x*mult())}xp`;const chips=$('#ingredientChips');chips.innerHTML='';Object.entries(r.need).forEach(([k,v])=>{const info=INGREDIENTS.find(i=>i.id===k);const span=document.createElement('span');span.className='chip';span.dataset.rarity=info?.rarity||'common';span.innerHTML=`${info?.icon||''} ${info?.name||k} ×${v} <small style="opacity:.7">(${STATE.pantry[k]||0})</small>`;chips.appendChild(span);});buildQuickBar();}
+function startCook(){if(COOK.state!=='IDLE')return;if(!STATE.selected)return toast('Pick a recipe first.');const r=RECIPES.find(x=>x.id===STATE.selected);if(!hasIngredients(r))return toast('Need ingredients.');consumeIngredients(r);COOK.state='PREP';COOK.recipe=r;COOK.rounds=r.rounds;COOK.done=0;COOK.burn=0;COOK.total=r.rounds*2000*(1-0.05*(STATE.upgrades.pan||0));COOK.start=performance.now();COOK.lock=true;$('#roundText').textContent=`Round 0/${COOK.rounds}`;$('#mgTip').textContent='Hold steady…';$('#mgNeedle').style.left='8%';$('#progress').style.width='0%';$('#steam').style.opacity=0;$('#craftStatus').hidden=true;SFX.play('ping');setTimeout(()=>{COOK.state='COOK';COOK.lock=false;$('#mgTip').textContent='Lock the needle inside the target!';moveTarget();},450);queueSave();}
+function cancelCook(){if(COOK.state==='IDLE'&&COOK.craftRecipe==null)return;COOK.state='IDLE';COOK.recipe=null;COOK.craftRecipe=null;$('#mgTip').textContent='Press Space or click to lock the needle.';$('#progress').style.width='0%';$('#steam').style.opacity=0;$('#craftStatus').hidden=true;toast('Cancelled');SFX.play('bad',.1);}
+function moveTarget(){const t=$('#mgTarget');const spat=STATE.upgrades.spatula||0;const width=clamp(16+spat*2,16,28);const left=rng(6,88-width);t.style.left=left+'%';t.style.width=width+'%';$('#roundText').textContent=`Round ${COOK.done}/${COOK.rounds}`;}
+function mgTick(){if(COOK.state!=='COOK')return;const n=$('#mgNeedle');COOK.needle+=COOK.speed*COOK.dir;if(COOK.needle>=1){COOK.needle=1;COOK.dir=-1;}if(COOK.needle<=0){COOK.needle=0;COOK.dir=1;}const px=8+COOK.needle*84;n.style.left=px+'%';const timeProgress=clamp((performance.now()-COOK.start)/COOK.total,0,1);$('#progress').style.width=(timeProgress*100)+'%';if(timeProgress>=1.15){COOK.burn=1;finishCook();}}
+function mgTry(){if(COOK.state!=='COOK')return;if(COOK.lock)return;COOK.lock=true;const t=$('#mgTarget');const tl=parseFloat(t.style.left)/100;const tw=parseFloat(t.style.width)/100;const cur=0.08+0.84*COOK.needle;const inside=cur>=tl&&cur<=tl+tw;if(inside){SFX.play('good',.14);COOK.done++;steam(0.3+0.15*COOK.done);progressBar(COOK.done/COOK.rounds);}else{SFX.play('bad',.14);COOK.burn+=0.25*(1-0.12*(STATE.upgrades.timer||0));progressBar(Math.max(0.05,COOK.done/COOK.rounds));}
+$('#roundText').textContent=`Round ${COOK.done}/${COOK.rounds}`;setTimeout(()=>{if(COOK.done>=COOK.rounds){finishCook();}else{moveTarget();COOK.lock=false;}},320);}
+function steam(p){$('#steam').style.opacity=clamp(p,0,1);}
+function progressBar(p){$('#progress').style.width=(p*100)+'%';}
+function finishCook(){const r=COOK.recipe;COOK.state='CRAFT';const over=COOK.burn;let grade='Good',multv=1.0,color='var(--good)';if(over>=0.75){grade='Burnt';multv=0;color='var(--bad)';STATE.stats.burnt++;}else if(over>=0.45){grade='Overcooked';multv=0.5;color='var(--warn)';}else if(COOK.done===r.rounds&&over<=0.2){grade='Perfect';multv=1.25;color='#aaf8ff';STATE.stats.perfects++;gainQuest('perfect',1);}$('#gradePreview').textContent=`${grade}`;$('#gradePreview').style.color=color;if(multv===0){toast('Burnt! No rewards');COOK.craftRecipe=null;COOK.state='IDLE';setTimeout(()=>{progressBar(0);steam(0);$('#mgTip').textContent='Press Space or click to lock the needle.';},500);STATE.stats.cooks++;gainQuest('cook',1);hud();queueSave();return;}
+COOK.craftRecipe={recipe:r,grade,bonus:multv};COOK.craftEnd=performance.now()+r.craft*(1-0.05*(STATE.upgrades.pan||0));$('#craftStatus').hidden=false;$('#craftText').textContent=`Crafting ${r.name}…`;
+STATE.stats.cooks++;gainQuest('cook',1);hud();}
+function craftTick(){if(COOK.state!=='CRAFT'||!COOK.craftRecipe)return;const remain=COOK.craftEnd-performance.now();const total=COOK.craftRecipe.recipe.craft*(1-0.05*(STATE.upgrades.pan||0));const pct=clamp(1-remain/total,0,1);$('#craftFill').style.width=(pct*100)+'%';if(remain<=0){const {recipe,bonus}=COOK.craftRecipe;const themeBonus=THEMES.find(x=>x.id===STATE.theme)?.bonus||{c:0,x:0};const coins=Math.round(recipe.reward.c*bonus*mult()*(1+themeBonus.c));const xp=Math.round(recipe.reward.x*bonus*mult()*(1+themeBonus.x));STATE.coins+=coins;STATE.xp+=xp;toast(`${recipe.name} ready! +${coins}c +${xp}xp`);SFX.play('coin');COOK.state='IDLE';COOK.craftRecipe=null;$('#craftStatus').hidden=true;progressBar(0);steam(0);$('#mgTip').textContent='Press Space or click to lock the needle.';gainQuest('coins',STATE.coins);gainQuest('level',STATE.level);hud();queueSave();}}
+function tryRebirth(){if(STATE.level<25)return toast('Reach Lv 25 to rebirth.');if(!confirm('Rebirth resets progress but grants +20% permanent multiplier. Proceed?'))return;const keep={rebirths:STATE.rebirths+1,theme:STATE.theme,owned:[...STATE.ownedThemes]};Object.assign(STATE,{coins:0,xp:0,level:1,pantry:Object.fromEntries(INGREDIENTS.map(k=>[k.id,2])),upgrades:{},stats:{cooks:0,perfects:0,burnt:0,start:Date.now()},quests:[],achs:[],selected:null,equipped:['toast','pancake','omelette'],market:{items:[],refreshAt:0}});STATE.rebirths=keep.rebirths;STATE.theme=keep.theme;STATE.ownedThemes=keep.owned;ensureQuests();buildAll();hud();toast('Reborn! Mult is now x'+mult().toFixed(1));queueSave();}
+function buildUpgrades(){const g=$('#upgradeGrid');g.innerHTML='';UPGRADES.forEach(u=>{const lv=STATE.upgrades[u.id]||0;const cost=Math.round(u.base*(1+lv*1.45));const maxed=lv>=u.max;const div=document.createElement('div');div.className='card';div.innerHTML=`<b>${u.name}</b><div class="muted">${u.desc}</div><div style="margin:6px 0">Level <b>${lv}/${u.max}</b></div><div style="display:flex;justify-content:space-between;align-items:center"><span class="price">${cost}c</span><button class="btn small" ${maxed?'disabled':''}>${maxed?'Maxed':'Upgrade'}</button></div>`;div.querySelector('button').onclick=()=>{if(maxed)return;if(STATE.coins<cost){toast('Need more coins');return;}STATE.coins-=cost;STATE.upgrades[u.id]=(STATE.upgrades[u.id]||0)+1;hud();buildUpgrades();queueSave();SFX.play('coin',.12);};g.appendChild(div);});}
+function buildThemes(){const g=$('#themeGrid');g.innerHTML='';THEMES.forEach(t=>{const owned=STATE.ownedThemes.includes(t.id);const div=document.createElement('div');div.className='card';div.innerHTML=`<b>${t.name}</b><div class="muted" style="font-size:14px">Bonus ${Math.round(100*t.bonus.c)}% coins • ${Math.round(100*t.bonus.x)}% xp</div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn small" ${owned?'':'hidden'}>${STATE.theme===t.id?'Equipped':'Equip'}</button><button class="btn small" ${owned?'hidden':''}>Buy ${t.price}c</button></div>`;const [equip,buy]=div.querySelectorAll('button');if(buy)buy.onclick=()=>{if(STATE.coins<t.price){toast('Need more coins');return;}STATE.coins-=t.price;STATE.ownedThemes.push(t.id);STATE.theme=t.id;applyTheme();buildThemes();hud();queueSave();toast('Theme purchased!');SFX.play('rare');};if(equip)equip.onclick=()=>{STATE.theme=t.id;applyTheme();buildThemes();hud();queueSave();toast('Equipped '+t.name);};g.appendChild(div);});}
+function buildAll(){buildRecipes();buildMarket();buildInventory();buildUpgrades();buildThemes();ensureQuests();renderQuests();applyTheme();hud();syncCookHeader();}
+function syncCookHeader(){if(!STATE.selected){$('#cookName').textContent='No recipe';$('#cookInfo').textContent='Select a recipe with enough ingredients.';$('#ingredientChips').innerHTML='';return;}selectRecipe(STATE.selected);}
+function switchView(id){$$('.tab').forEach(b=>b.classList.toggle('active',b.dataset.view===id));['cook','recipes','market','inventory','quests','upgrades','themes','stats'].forEach(x=>{const p=$('#p-'+x);if(p){if(x===id)p.hidden=false;else p.hidden=true;}});if(id==='market')buildMarket();if(id==='inventory')buildInventory();}
+$$('.tab').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
+$$('aside [data-view]').forEach(btn=>btn.addEventListener('click',()=>switchView(btn.dataset.view)));
+$('#resetBtn').onclick=()=>{if(confirm('Reset all progress?')){localStorage.removeItem(KEY);location.reload();}};
+$('#rebirthBtn').onclick=tryRebirth;$('#startBtn').onclick=startCook;$('#cancelBtn').onclick=cancelCook;
+['click','keydown'].forEach(evt=>{(evt==='keydown'?window:$('#minigame')).addEventListener(evt,e=>{if(evt==='keydown'&&e.code!=='Space')return;mgTry();});});
+function marketLoop(){updateMarketTimer();requestAnimationFrame(marketLoop);}marketLoop();
+function loop(){if(COOK.state==='COOK'){mgTick();}if(COOK.state==='CRAFT'){craftTick();}if(STATE.auto&&COOK.state==='IDLE'){const base=12000*(1-0.08*(STATE.upgrades.auto||0));if(!loop.last)loop.last=performance.now();const dt=performance.now()-(loop.last||0);loop.last=performance.now();STATE.autoTick+=dt;if(STATE.autoTick>base){STATE.autoTick=0;if(STATE.selected&&hasIngredients(RECIPES.find(x=>x.id===STATE.selected))){startCook();}}}requestAnimationFrame(loop);}
+function gainQuest(type,amount=1){STATE.quests.forEach(q=>{if(q.type===type){q.has=Math.min(q.need,type==='coins'||type==='level'?Math.max(q.has,amount):q.has+amount);}});STATE.achs.forEach(q=>{if(q.type===type){q.has=Math.min(q.need,type==='coins'||type==='level'?Math.max(q.has,amount):q.has+amount);}});renderQuests();queueSave();}
+function load(){const saved=localStorage.getItem(KEY);if(saved){try{const data=JSON.parse(saved);Object.assign(STATE,data);}catch(e){console.warn('Save load failed',e);} }
+STATE.market=STATE.market&&Array.isArray(STATE.market.items)?STATE.market:{items:[],refreshAt:0};
+STATE.market.items=[];STATE.market.refreshAt=0;
+STATE.ownedThemes=Array.from(new Set([...(STATE.ownedThemes||[]),'default']));
+if(!STATE.ownedThemes.includes(STATE.theme))STATE.theme='default';
+STATE.equipped=(STATE.equipped||[]).filter((id,idx,self)=>RECIPES.some(r=>r.id===id)&&self.indexOf(id)===idx).slice(0,6);
+if(!STATE.equipped.length)STATE.equipped=['toast','pancake','omelette'];
+STATE.selected=RECIPES.some(r=>r.id===STATE.selected)?STATE.selected:null;
+STATE.pantry=STATE.pantry||{};INGREDIENTS.forEach(i=>{if(typeof STATE.pantry[i.id]!=='number')STATE.pantry[i.id]=0;});
+STATE.quests=Array.isArray(STATE.quests)?STATE.quests:[];
+STATE.achs=Array.isArray(STATE.achs)?STATE.achs:[];
+}
+load();ensureMarketStock();ensureQuests();buildAll();requestAnimationFrame(loop);
+$('#audioToggle').addEventListener('change',e=>SFX.enable(e.target.checked));
+$('#fxToggle').addEventListener('change',e=>{/* future fx toggle */});
+setInterval(()=>{STATE.stats.playtime=((Date.now()-STATE.stats.start)/60000|0);hud();queueSave();},30000);
+window.addEventListener('beforeunload',immediateSave);
+</script>
+</body>
+</html>
